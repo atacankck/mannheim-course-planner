@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mannheim Exchange Course Planner — Live Catalog Scheduler</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --surface: #ffffff;
+    --surface-alt: #f0f4f9;
+    --ink: #132238;
+    --muted: #5c6b80;
+    --border: #dce3ed;
+    --navy: #142b48;
+    --accent: #2463a6;
+    --green: #14765b;
+    --purple: #7856a3;
+    --amber-bg: #fff6e6;
+    --amber-border: #edd09a;
+    --amber-ink: #7c4d0f;
+    --danger: #cf3d2e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--navy); color: #fff; padding: 22px 28px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: #c7d7eb; font-size: 13px; }
+  .meta-badge { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #e6effa; }
+  .meta-badge strong { color: #fff; }
+  main { display: grid; grid-template-columns: 370px minmax(0,1fr); gap: 16px; padding: 16px; max-width: 1640px; margin: 0 auto; }
+  aside, section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  aside { max-height: calc(100vh - 120px); overflow-y: auto; position: sticky; top: 12px; }
+  button, input, select { font: inherit; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: inherit; }
+  button { cursor: pointer; font-weight: 500; transition: background 0.15s ease; }
+  button:hover:not(:disabled) { background: #eaf0f8; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button.primary:hover { background: #1e3f68; }
+  input[type=search] { width: 100%; margin: 8px 0; }
+  input[type=checkbox] { accent-color: var(--accent); }
+  .filters, .toolbar, .stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .filters select { flex: 1; min-width: 125px; }
+  .course { display: flex; gap: 10px; border-bottom: 1px solid #eef2f7; padding: 10px 0; align-items: flex-start; }
+  .course label { flex: 1; cursor: pointer; }
+  .course input { margin-top: 3px; }
+  .course small { display: block; color: var(--muted); margin-top: 3px; font-size: 12px; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; background: var(--surface-alt); color: var(--ink); margin-right: 4px; }
+  .tag.clash-tag { background: #fdecea; color: var(--danger); font-weight: 600; }
+  .tag.tba-tag { background: var(--amber-bg); color: var(--amber-ink); }
+  .stat { flex: 1; min-width: 130px; background: var(--surface-alt); padding: 12px 14px; border-radius: 9px; }
+  .stat span { color: var(--muted); font-size: 12px; display: block; }
+  .stat b { display: block; font-size: 22px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .toolbar { justify-content: space-between; margin: 16px 0 12px; }
+  .week { font-weight: 700; margin: 0 6px; font-variant-numeric: tabular-nums; }
+  .calendar { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: #fbfcfe; }
+  .grid { display: grid; grid-template-columns: 54px repeat(6, minmax(115px, 1fr)); min-width: 750px; }
+  .daytitle { text-align: center; font-weight: 650; padding: 6px 4px 10px; font-size: 13px; }
+  .day { position: relative; height: 720px; border-left: 1px solid var(--border); background: repeating-linear-gradient(to bottom, #e6ecf4 0px, #e6ecf4 1px, transparent 1px, transparent 60px); }
+  .hour { height: 60px; text-align: right; padding-right: 8px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .event { position: absolute; border-radius: 6px; padding: 4px 5px; color: #fff; font-size: 11px; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; line-height: 1.22; border: 1px solid rgba(255,255,255,0.55); min-height: 18px; box-shadow: 0 1px 2px rgba(15,23,42,0.12); }
+  .event b { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-econ { background: #2b6cb0; }
+  .c-biz { background: #14765b; }
+  .c-master { background: #7856a3; }
+  .c-other { background: #4a607a; }
+  .event.clash { outline: 2.5px solid var(--danger); outline-offset: -2px; }
+  .notice { padding: 10px 12px; background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: 8px; margin: 8px 0; color: var(--amber-ink); font-size: 13px; }
+  .ok { color: var(--green); font-weight: 500; }
+  .muted { color: var(--muted); font-size: 12px; }
+  h2 { font-size: 16px; margin: 20px 0 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e6ecf3; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; background: #fafbfd; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } aside { position: static; max-height: 460px; } }
+  @media print { aside, button, .filters, .upload-wrap { display: none; } main { display: block; } section { border: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>University of Mannheim · Live Exchange Course Planner</h1>
+    <p>Dynamically powered by live-scraped course catalog data — conflict detection across weekly, fortnightly, block &amp; single-date sessions</p>
+  </div>
+  <div class="meta-badge" id="catalogMeta">Loading live catalog JSON…</div>
+</header>
+
+<main>
+  <aside>
+    <h2 style="margin-top:0">Course Catalog</h2>
+    <div class="filters">
+      <select id="school"><option value="all">All schools</option></select>
+      <select id="level">
+        <option value="all">All levels</option>
+        <option value="Bachelor">Bachelor</option>
+        <option value="Master">Master</option>
+        <option value="Bachelor / Master">Bachelor / Master</option>
+        <option value="All">All / Unspecified</option>
+      </select>
+    </div>
+    <input id="search" type="search" placeholder="Search title, instructor, or event ID…">
+    <div class="filters">
+      <label><input type="checkbox" id="compatible"> Compatible only</label>
+      <label><input type="checkbox" id="selectedOnly"> Selected only</label>
+      <label><input type="checkbox" id="hideTba"> Hide TBA</label>
+    </div>
+    <div class="filters" style="margin-top:10px">
+      <button id="demoEdge">Load edge-case demo</button>
+      <button id="clear">Clear all</button>
+    </div>
+    <div class="upload-wrap" style="margin-top:8px">
+      <label class="muted" style="display:block;margin-bottom:4px">Load freshly scraped <code>courses.json</code>:</label>
+      <input type="file" id="jsonUpload" accept=".json" style="width:100%;font-size:12px;padding:4px">
+    </div>
+    <p class="muted" id="count" style="margin:10px 0 4px"></p>
+    <div id="courses"></div>
+  </aside>
+
+  <section>
+    <div class="stats">
+      <div class="stat"><span>Selected ECTS</span><b id="credits">0</b></div>
+      <div class="stat"><span>Selected Courses</span><b id="nselected">0</b></div>
+      <div class="stat"><span>Conflicting Pairs</span><b id="nconflicts">0</b></div>
+      <div class="stat"><span>Last Known Class</span><b id="last" style="font-size:18px">—</b></div>
+    </div>
+
+    <div id="alerts"></div>
+
+    <div class="toolbar">
+      <div>
+        <button id="prev">← Prev</button>
+        <span class="week" id="weekLabel"></span>
+        <button id="next">Next →</button>
+      </div>
+      <select id="weekSelect"></select>
+      <div>
+        <button class="primary" id="export">Export CSV</button>
+        <button onclick="window.print()">Print</button>
+      </div>
+    </div>
+
+    <div class="calendar"><div class="grid" id="calendar"></div></div>
+    <div class="legend">
+      <span><i class="dot c-econ"></i>Economics</span>
+      <span><i class="dot c-biz"></i>Business</span>
+      <span><i class="dot c-master"></i>Master-level</span>
+      <span><i class="dot c-other"></i>Other Schools</span>
+      <span><i class="dot" style="background:transparent;border:2px solid var(--danger)"></i>Overlapping session</span>
+    </div>
+
+    <h2>Semester Conflicts</h2>
+    <div id="conflicts"></div>
+
+    <h2>Selected Course Details</h2>
+    <div id="details"></div>
+
+    <p class="muted" style="margin-top:18px">
+      Data fetched directly from the official <a href="https://www.uni-mannheim.de/en/academics/coming-to-mannheim/exchange-students/courses/course-catalog/" target="_blank" rel="noopener">University of Mannheim Exchange Course Catalog</a> via <code>scripts/fetch_catalog.py</code>.
+      For personal academic planning only; verify final exam dates, tutorials, and public holidays on Portal2.
+    </p>
+  </section>
+</main>
+
+<script>
+const STORAGE_KEY = 'mannheim-live-planner-selection-v1';
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MS_DAY = 86400000;
+
+let catalog = null;
+let courses = [];
+let byUid = {};
+let selected = new Set();
+let weeks = [];
+let weekIdx = 0;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const stamp = iso => Date.parse(iso + 'T00:00:00Z');
+const toIso = ms => new Date(ms).toISOString().slice(0, 10);
+const fmtDate = iso => new Date(stamp(iso)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const toMins = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+
+function mondayOf(iso) {
+  const d = new Date(stamp(iso));
+  const wd = (d.getUTCDay() + 6) % 7; // Mon = 0
+  return toIso(stamp(iso) - wd * MS_DAY);
+}
+
+function overlaps(a, b) {
+  return a.date === b.date && toMins(a.start_time) < toMins(b.end_time) && toMins(b.start_time) < toMins(a.end_time);
+}
+
+function pairConflicts(c1, c2) {
+  const out = [];
+  for (const e1 of c1.events) {
+    for (const e2 of c2.events) {
+      if (overlaps(e1, e2)) out.push([e1, e2]);
+    }
+  }
+  return out;
+}
+
+function allConflicts(list) {
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const hits = pairConflicts(list[i], list[j]);
+      if (hits.length) out.push({ a: list[i], b: list[j], hits });
+    }
+  }
+  return out;
+}
+
+function colorClass(c) {
+  if (c.level === 'Master') return 'c-master';
+  if (c.schools.includes('Economics')) return 'c-econ';
+  if (c.schools.includes('Business Administration')) return 'c-biz';
+  return 'c-other';
+}
+
+function hydrateCatalog(raw) {
+  catalog = raw;
+  courses = (raw.courses || []).map(c => {
+    const events = [];
+    for (const s of (c.slots || [])) {
+      for (const date of (s.dates || [])) {
+        events.push({
+          date,
+          start_time: s.start_time,
+          end_time: s.end_time,
+          room: s.room || '',
+          recurrence: s.recurrence || 'weekly',
+          uid: c.uid,
+        });
+      }
+    }
+    return { ...c, events };
+  });
+  byUid = Object.fromEntries(courses.map(c => [c.uid, c]));
+
+  // Build semester week list dynamically from actual scraped dates
+  const firstIso = raw.semester_bounds?.first_session || '2027-02-15';
+  const lastIso = raw.semester_bounds?.last_session || '2027-06-05';
+  let cur = stamp(mondayOf(firstIso));
+  const end = stamp(mondayOf(lastIso));
+  weeks = [];
+  while (cur <= end && weeks.length < 30) {
+    weeks.push(toIso(cur));
+    cur += 7 * MS_DAY;
+  }
+  if (!weeks.length) weeks = ['2027-02-15'];
+  weekIdx = 0;
+
+  // Populate school filter
+  const schools = [...new Set(courses.flatMap(c => c.schools || [c.school]))].sort();
+  $('school').innerHTML = '<option value="all">All schools (' + courses.length + ')</option>' +
+    schools.map(s => `<option value="${esc(s)}">${esc(s)} (${raw.school_counts?.[s] ?? ''})</option>`).join('');
+
+  $('weekSelect').innerHTML = weeks.map((w, i) => `<option value="${i}">Week ${i + 1} · ${fmtDate(w)}</option>`).join('');
+
+  // Restore saved selection or pick first 3 compatible scheduled Econ/Business courses
+  let restored = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) restored = saved.filter(id => byUid[id]);
+  } catch {}
+  if (restored.length) {
+    selected = new Set(restored);
+  } else {
+    selected = new Set();
+    const starters = courses.filter(c => !c.schedule_tba && (c.schools.includes('Economics') || c.schools.includes('Business Administration')));
+    for (const c of starters) {
+      if (selected.size >= 4) break;
+      const curList = [...selected].map(id => byUid[id]);
+      if (curList.every(x => !pairConflicts(c, x).length)) selected.add(c.uid);
+    }
+  }
+
+  const ts = raw.retrieved_at ? new Date(raw.retrieved_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC' : 'Custom JSON';
+  $('catalogMeta').innerHTML = `<strong>${raw.unique_courses}</strong> courses live-scraped · <strong>${raw.scheduled_courses}</strong> scheduled · <strong>${raw.tba_courses}</strong> TBA<br>Last fetched: ${esc(ts)}`;
+  render();
+}
+
+function loadEdgeCaseDemo() {
+  // Select a pair with an exact 1-date clash + a TBA course to illustrate conflict/TBA diagnostics
+  selected.clear();
+  const scheduled = courses.filter(c => !c.schedule_tba);
+  let foundPair = null;
+  outer:
+  for (let i = 0; i < scheduled.length; i++) {
+    for (let j = i + 1; j < scheduled.length; j++) {
+      const hits = pairConflicts(scheduled[i], scheduled[j]);
+      if (hits.length === 1) { foundPair = [scheduled[i], scheduled[j], hits[0][0].date]; break outer; }
+    }
+  }
+  if (foundPair) {
+    selected.add(foundPair[0].uid);
+    selected.add(foundPair[1].uid);
+    const clashMon = mondayOf(foundPair[2]);
+    const idx = weeks.indexOf(clashMon);
+    if (idx >= 0) weekIdx = idx;
+  }
+  const tba = courses.find(c => c.schedule_tba);
+  if (tba) selected.add(tba.uid);
+  render();
+}
+
+function render() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected])); } catch {}
+  const chosen = courses.filter(c => selected.has(c.uid));
+  const clashes = allConflicts(chosen);
+  const events = chosen.flatMap(c => c.events);
+  const lastDate = events.map(e => e.date).sort().at(-1);
+
+  $('credits').textContent = chosen.reduce((a, c) => a + (Number(c.ects) || 0), 0).toFixed(1).replace(/\.0$/, '');
+  $('nselected').textContent = chosen.length;
+  $('nconflicts').textContent = clashes.length;
+  $('last').textContent = lastDate ? fmtDate(lastDate) : '—';
+
+  const tbaChosen = chosen.filter(c => c.schedule_tba || c.schedule_warning);
+  $('alerts').innerHTML = tbaChosen.length
+    ? `<div class="notice"><strong>Schedule caution:</strong> ${tbaChosen.map(c => esc(c.title) + (c.schedule_tba ? ' (TBA)' : ' (catalog warning)')).join('; ')}. Verify exact sessions on Portal2 before finalizing.</div>`
+    : '';
+
+  const q = $('search').value.trim().toLowerCase();
+  const schoolVal = $('school').value;
+  const levelVal = $('level').value;
+  const onlyCompat = $('compatible').checked;
+  const onlySel = $('selectedOnly').checked;
+  const hideTba = $('hideTba').checked;
+
+  const filtered = courses.filter(c => {
+    if (schoolVal !== 'all' && !(c.schools || [c.school]).includes(schoolVal)) return false;
+    if (levelVal !== 'all' && c.level !== levelVal) return false;
+    if (hideTba && c.schedule_tba) return false;
+    if (onlySel && !selected.has(c.uid)) return false;
+    if (q && !`${c.id} ${c.title} ${c.instructor} ${(c.schools || []).join(' ')}`.toLowerCase().includes(q)) return false;
+    if (onlyCompat && !selected.has(c.uid)) {
+      if (c.schedule_tba) return false;
+      if (chosen.some(x => pairConflicts(c, x).length > 0)) return false;
+    }
+    return true;
+  });
+
+  $('count').textContent = `Showing ${filtered.length} of ${courses.length} catalog courses`;
+  $('courses').innerHTML = filtered.map(c => {
+    const hitCount = chosen.filter(x => x.uid !== c.uid && pairConflicts(c, x).length > 0).length;
+    return `<div class="course">
+      <input type="checkbox" data-uid="${esc(c.uid)}" id="cb-${esc(c.uid)}" ${selected.has(c.uid) ? 'checked' : ''}>
+      <label for="cb-${esc(c.uid)}">
+        <b>${esc(c.title)}</b>
+        <small>
+          <span class="tag">${c.ects || '?'} ECTS</span>
+          <span class="tag">${esc(c.level)}</span>
+          ${c.schedule_tba ? '<span class="tag tba-tag">Schedule TBA</span>' : `<span class="tag">${c.slots.length} slot(s)</span>`}
+          ${hitCount ? `<span class="tag clash-tag">${hitCount} conflict(s)</span>` : ''}
+        </small>
+        <small>${esc((c.schools || [c.school]).join(' · '))}${c.instructor ? ' — ' + esc(c.instructor) : ''}</small>
+      </label>
+    </div>`;
+  }).join('');
+
+  $('courses').querySelectorAll('input[type=checkbox]').forEach(el => {
+    el.onchange = () => {
+      if (selected.has(el.dataset.uid)) selected.delete(el.dataset.uid);
+      else selected.add(el.dataset.uid);
+      render();
+    };
+  });
+
+  const wStartIso = weeks[weekIdx];
+  const wStartMs = stamp(wStartIso);
+  $('weekLabel').textContent = `${fmtDate(wStartIso)} – ${fmtDate(toIso(wStartMs + 5 * MS_DAY))}`;
+  $('weekSelect').value = weekIdx;
+  $('prev').disabled = weekIdx <= 0;
+  $('next').disabled = weekIdx >= weeks.length - 1;
+
+  let calHtml = '<div></div>' + DAY_NAMES.map((d, i) => `<div class="daytitle">${d}<br><span class="muted">${fmtDate(toIso(wStartMs + i * MS_DAY))}</span></div>`).join('');
+  calHtml += '<div>' + Array.from({ length: 12 }, (_, i) => `<div class="hour">${String(i + 8).padStart(2, '0')}:00</div>`).join('') + '</div>';
+
+  for (let i = 0; i < 6; i++) {
+    const dtIso = toIso(wStartMs + i * MS_DAY);
+    const dayEvs = events.filter(e => e.date === dtIso).sort((a, b) => toMins(a.start_time) - toMins(b.start_time));
+    const cols = [];
+    for (const ev of dayEvs) {
+      let col = cols.findIndex(colList => colList.every(x => !overlaps(x, ev)));
+      if (col < 0) { col = cols.length; cols.push([]); }
+      cols[col].push(ev);
+      ev._col = col;
+    }
+    calHtml += '<div class="day">' + dayEvs.map(ev => {
+      const c = byUid[ev.uid];
+      const isClash = dayEvs.some(x => x !== ev && overlaps(x, ev));
+      const nCols = isClash ? Math.max(2, cols.length) : 1;
+      const top = Math.max(0, toMins(ev.start_time) - 480);
+      const height = Math.max(18, toMins(ev.end_time) - toMins(ev.start_time));
+      return `<div class="event ${colorClass(c)}${isClash ? ' clash' : ''}"
+        title="${esc(c.title)} | ${ev.start_time}–${ev.end_time}${ev.room ? ' | ' + esc(ev.room) : ''}"
+        style="top:${top}px;height:${height}px;left:${isClash ? (100 * ev._col / nCols) : 0}%;width:${100 / nCols}%">
+        <b>${esc(c.title)}</b>${ev.start_time}–${ev.end_time}
+      </div>`;
+    }).join('') + '</div>';
+  }
+  $('calendar').innerHTML = calHtml;
+
+  $('conflicts').innerHTML = clashes.length
+    ? clashes.map(x => `<details class="notice" open><summary><strong>${esc(x.a.title)}</strong> × <strong>${esc(x.b.title)}</strong> — ${x.hits.length} conflicting date(s)</summary>
+        <div style="margin-top:6px">${x.hits.map(([e1, e2]) => `<div>${fmtDate(e1.date)}: ${e1.start_time}–${e1.end_time} vs. ${e2.start_time}–${e2.end_time}</div>`).join('')}</div>
+      </details>`).join('')
+    : '<p class="ok">No overlapping sessions among selected courses with published schedules.</p>';
+
+  $('details').innerHTML = chosen.length
+    ? `<table><thead><tr><th>Course</th><th>School / Level</th><th>ECTS</th><th>Published Timetable</th></tr></thead><tbody>` +
+      chosen.map(c => `<tr>
+        <td><strong>${esc(c.title)}</strong>${c.instructor ? '<br><span class="muted">' + esc(c.instructor) + '</span>' : ''}${c.portal_url ? '<br><a href="' + esc(c.portal_url) + '" target="_blank" rel="noopener">Portal2 ↗</a>' : ''}</td>
+        <td>${esc((c.schools || [c.school]).join(', '))}<br><span class="muted">${esc(c.level)} · ${esc(c.course_type)}</span></td>
+        <td>${c.ects || '—'}</td>
+        <td>${c.slots.length ? c.slots.map(s => `${esc(s.day_pattern)} · ${s.start_time}–${s.end_time} · ${fmtDate(s.first_date)}${s.first_date !== s.last_date ? '–' + fmtDate(s.last_date) : ''}${s.room ? '<br><span class="muted">' + esc(s.room) + '</span>' : ''}`).join('<br>') : '<span class="muted">Not yet published (TBA)</span>'}</td>
+      </tr>`).join('') + '</tbody></table>'
+    : '<p class="muted">Select courses on the left to build your timetable.</p>';
+}
+
+$('weekSelect').onchange = e => { weekIdx = +e.target.value; render(); };
+$('prev').onclick = () => { weekIdx = Math.max(0, weekIdx - 1); render(); };
+$('next').onclick = () => { weekIdx = Math.min(weeks.length - 1, weekIdx + 1); render(); };
+for (const id of ['search', 'school', 'level', 'compatible', 'selectedOnly', 'hideTba']) $(id).oninput = render;
+$('clear').onclick = () => { selected.clear(); render(); };
+$('demoEdge').onclick = loadEdgeCaseDemo;
+
+$('jsonUpload').onchange = async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    hydrateCatalog(parsed);
+  } catch (err) {
+    alert('Invalid courses.json file: ' + err.message);
+  }
+};
+
+$('export').onclick = () => {
+  const chosen = courses.filter(c => selected.has(c.uid));
+  const rows = [['Course', 'Event ID', 'School', 'Level', 'ECTS', 'Date', 'Start', 'End', 'Room']];
+  for (const c of chosen) {
+    if (c.events.length) {
+      for (const e of c.events) rows.push([c.title, c.id, c.school, c.level, c.ects, e.date, e.start_time, e.end_time, e.room]);
+    } else {
+      rows.push([c.title, c.id, c.school, c.level, c.ects, 'TBA', '', '', '']);
+    }
+  }
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mannheim_selected_timetable.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+fetch('./data/courses.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(hydrateCatalog)
+  .catch(err => {
+    $('catalogMeta').innerHTML = `Could not auto-load <code>./data/courses.json</code> (${esc(err.message)}). Serve over HTTP or upload JSON on the left.`;
+  });
+</script>
+</body>
+</html>
