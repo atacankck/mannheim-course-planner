@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2026-12-20T11:51:20Z",
+  "retrieved_at": "2026-12-21T13:51:54Z",
   "source_catalog_url": "https://www.uni-mannheim.de/en/academics/coming-to-mannheim/exchange-students/courses/course-catalog/",
   "semester_bounds": {
     "first_session": "2027-02-15",
@@ -1719,7 +1719,7 @@
       "ects_raw": "6.0",
       "language": "English",
       "suitable_for": "Master",
-      "instructor": "Dr. Holger Rubel, Nils Schödel",
+      "instructor": "Dr. Holger Rubel",
       "attendance": "Live & on-campus",
       "portal_url": "https://portal2.uni-mannheim.de/portal2/pages/startFlow.xhtml?_flowId=detailView-flow&unitId=79097&periodId=1952",
       "source_url": "https://www.uni-mannheim.de/en/academics/coming-to-mannheim/exchange-students/courses/course-catalog/business-school-masters-level-all/",
